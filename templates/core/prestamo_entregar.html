@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Entregar herramienta{% endblock %}
+{% block content %}
+<h3>Entrega de herramienta</h3>
+<div class="card shadow-sm"><div class="card-body">
+  <form method="post" id="form-firma">{% csrf_token %}
+    {% include "core/_campos_form.html" %}
+    {% include "core/_firma.html" %}
+    <button class="btn btn-warning fw-bold">Registrar entrega</button>
+    <a href="{% url 'prestamo_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'core/js/firma.js' %}"></script>{% endblock %}

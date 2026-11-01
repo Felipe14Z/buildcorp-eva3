@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{# PLANTILLA ADMIN: cambia el encabezado y carga el CSS corporativo de BuildCorp #}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | BuildCorp Admin{% endblock %}
+
+{% block extrastyle %}
+  <link rel="stylesheet" href="{% static 'core/css/admin_custom.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <h1 id="site-name">
+    <a href="{% url 'admin:index' %}">🏗️ BuildCorp <small>· Control de Activos</small></a>
+  </h1>
+{% endblock %}
+
+{% block nav-global %}
+  <a href="{% url 'dashboard' %}" class="bc-link-web">← Ir a la aplicación web</a>
+{% endblock %}

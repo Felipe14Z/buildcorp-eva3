@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Completar mantenimiento · {{ mant.activo }}</h3>
+<div class="alert alert-info">{{ mant.get_tipo_display }} programado para {{ mant.fecha_programada|date:"d/m/Y" }}. {{ mant.descripcion }}</div>
+<div class="card shadow-sm"><div class="card-body">
+  <form method="post">{% csrf_token %}
+    {% include "core/_campos_form.html" %}
+    <button class="btn btn-success fw-bold">Marcar como completado</button>
+    <a href="{% url 'mantenimiento_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div></div>
+{% endblock %}

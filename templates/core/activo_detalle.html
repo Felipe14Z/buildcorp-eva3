@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}{{ object.codigo }}{% endblock %}
+{% block content %}
+{# HOJA DE VIDA del activo: datos, planes, préstamos, mantenciones y trazabilidad #}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+  <h3>{{ object.codigo }} · {{ object.nombre }} {{ object|celda:"estado" }}</h3>
+  <div>
+    {% if object.estado == 'DISPONIBLE' %}
+      <a class="btn btn-warning fw-bold" href="{% url 'prestamo_entregar' %}?activo={{ object.pk }}">Entregar</a>
+      <a class="btn btn-outline-dark" href="{% url 'activo_trasladar' object.pk %}">Trasladar de bodega</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'activo_lista' %}">Volver</a>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body row">
+  <div class="col-md-4"><b>Categoría:</b> {{ object.categoria }}<br><b>Marca/Modelo:</b> {{ object.marca }} {{ object.modelo }}<br><b>N° serie:</b> {{ object.numero_serie|default:"—" }}</div>
+  <div class="col-md-4"><b>Bodega actual:</b> {{ object.obra_actual|default:"—" }}<br><b>Horas de uso:</b> {{ object.horas_uso_total }}<br><b>Adquisición:</b> {{ object.fecha_adquisicion|date:"d/m/Y" }}</div>
+  <div class="col-md-4"><b>Tarifa diaria:</b> ${{ object.tarifa_diaria }}<br><b>Reposición:</b> ${{ object.valor_reposicion }}</div>
+</div></div>
+
+<h5>Planes de mantenimiento preventivo</h5>
+<ul>{% for p in planes %}<li>{{ p.nombre }} — cada {{ p.cada_horas|default:"—" }} h / {{ p.cada_dias|default:"—" }} días
+  (horas desde la última: {{ p.horas_desde_ultimo }}; próxima fecha: {{ p.proxima_fecha|default:"—" }})</li>
+  {% empty %}<li class="text-muted">Sin planes.</li>{% endfor %}</ul>
+
+<div class="row g-3">
+  <div class="col-lg-6"><h5>Trazabilidad / movimientos</h5>
+    <div class="table-responsive card"><table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>Fecha</th><th>Tipo</th><th>Origen → Destino</th><th>Detalle</th></tr></thead>
+      {% for m in movimientos %}<tr><td>{{ m.fecha|date:"d/m/Y H:i" }}</td><td>{{ m.get_tipo_display }}</td>
+        <td>{{ m.obra_origen|default:"—" }} → {{ m.obra_destino|default:"—" }}</td><td>{{ m.detalle }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">Sin movimientos.</td></tr>{% endfor %}
+    </table></div></div>
+  <div class="col-lg-6"><h5>Préstamos</h5>
+    <div class="table-responsive card"><table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>#</th><th>Contratista</th><th>Entrega</th><th>Estado</th></tr></thead>
+      {% for p in prestamos %}<tr><td><a href="{% url 'prestamo_detalle' p.pk %}">{{ p.pk }}</a></td><td>{{ p.contratista.razon_social }}</td>
+        <td>{{ p.fecha_entrega|date:"d/m/Y" }}</td><td>{{ p|celda:"estado" }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">Sin préstamos.</td></tr>{% endfor %}
+    </table></div>
+    <h5 class="mt-3">Mantenimientos</h5>
+    <div class="table-responsive card"><table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>Programado</th><th>Tipo</th><th>Estado</th><th>Costo</th></tr></thead>
+      {% for m in mantenimientos %}<tr><td>{{ m.fecha_programada|date:"d/m/Y" }}</td><td>{{ m.get_tipo_display }}</td>
+        <td>{{ m|celda:"estado" }}</td><td>${{ m.costo }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">Sin mantenimientos.</td></tr>{% endfor %}
+    </table></div></div>
+</div>
+{% endblock %}

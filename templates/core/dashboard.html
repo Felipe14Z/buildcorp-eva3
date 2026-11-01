@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Dashboard · BuildCorp{% endblock %}
+{% block content %}
+<h3 class="mb-3">Panel de control</h3>
+
+{# Tarjetas con el estado de los activos #}
+<div class="row g-3 mb-4">
+  {% for etiqueta, cantidad, clave in estados %}
+  <div class="col-6 col-md-3">
+    <div class="card text-center shadow-sm border-0 kpi kpi-{{ clave }}">
+      <div class="card-body"><div class="display-6 fw-bold">{{ cantidad }}</div>{{ etiqueta }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted">Préstamos vigentes</div><div class="h2">{{ vigentes }}</div>
+    <a href="{% url 'prestamo_entregar' %}" class="btn btn-warning btn-sm fw-bold">+ Entregar herramienta</a>
+  </div></div></div>
+  <div class="col-md-4"><div class="card shadow-sm border-danger"><div class="card-body">
+    <div class="text-muted">Préstamos morosos</div><div class="h2 text-danger">{{ morosos|length }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card shadow-sm border-danger"><div class="card-body">
+    <div class="text-muted">Contratistas bloqueados</div><div class="h2 text-danger">{{ bloqueados|length }}</div>
+  </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-header fw-bold">⏰ Morosidad en devoluciones</div>
+    <ul class="list-group list-group-flush">
+    {% for p in morosos %}
+      <li class="list-group-item d-flex justify-content-between">
+        <span><b>{{ p.activo.codigo }}</b> · {{ p.contratista.razon_social }}<br>
+          <small class="text-danger">{{ p.dias_atraso }} día(s) de atraso</small></span>
+        <a class="btn btn-sm btn-outline-primary align-self-center" href="{% url 'prestamo_devolver' p.pk %}">Recibir</a>
+      </li>
+    {% empty %}<li class="list-group-item text-muted">Sin morosidad 🎉</li>{% endfor %}
+    </ul></div></div>
+
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-header fw-bold">🔧 Mantenimientos pendientes</div>
+    <ul class="list-group list-group-flush">
+    {% for m in mantenciones %}
+      <li class="list-group-item d-flex justify-content-between">
+        <span><b>{{ m.activo.codigo }}</b> · {{ m.get_tipo_display }}<br><small class="text-muted">{{ m.descripcion|truncatechars:70 }}</small></span>
+        <a class="btn btn-sm btn-outline-success align-self-center" href="{% url 'mantenimiento_completar' m.pk %}">Completar</a>
+      </li>
+    {% empty %}<li class="list-group-item text-muted">Nada pendiente.</li>{% endfor %}
+    </ul></div></div>
+
+  <div class="col-12"><div class="card shadow-sm"><div class="card-header fw-bold">🔔 Alertas recientes sin leer</div>
+    <ul class="list-group list-group-flush">
+    {% for a in alertas %}
+      <li class="list-group-item"><span class="badge text-bg-warning">{{ a.get_tipo_display }}</span> {{ a.mensaje }}</li>
+    {% empty %}<li class="list-group-item text-muted">Sin alertas nuevas.</li>{% endfor %}
+    </ul></div></div>
+</div>
+{% endblock %}

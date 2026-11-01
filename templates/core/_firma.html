@@ -1,0 +1,9 @@
+{# Recuadro para dibujar la FIRMA DIGITAL (canvas). El JS la guarda como imagen PNG en el campo oculto "firma". #}
+<div class="mb-3">
+  <label class="form-label fw-semibold">Firma digital del responsable de obra</label>
+  <div class="firma-caja"><canvas id="firma-canvas" width="600" height="200"></canvas></div>
+  {% for e in form.firma.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  <button type="button" id="firma-limpiar" class="btn btn-sm btn-outline-secondary mt-2">Borrar firma</button>
+  <span class="text-muted small ms-2">Dibuje con el mouse o el dedo.</span>
+</div>
+{{ form.firma }}

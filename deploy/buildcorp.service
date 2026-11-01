@@ -1,0 +1,15 @@
+# Servicio systemd: mantiene Gunicorn (servidor de Django) siempre encendido.
+# Copiar a: /etc/systemd/system/buildcorp.service
+[Unit]
+Description=BuildCorp - Django con Gunicorn
+After=network.target postgresql.service
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/home/ubuntu/buildcorp
+ExecStart=/home/ubuntu/buildcorp/venv/bin/gunicorn mi_proyecto.wsgi:application --bind 127.0.0.1:8000 --workers 3
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

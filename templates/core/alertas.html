@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Alertas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Alertas del sistema</h3>
+  <form method="post" action="{% url 'alerta_leer_todas' %}">{% csrf_token %}<button class="btn btn-outline-dark">Marcar todas como leídas</button></form>
+</div>
+<div class="list-group shadow-sm">
+{% for a in object_list %}
+  <div class="list-group-item d-flex justify-content-between align-items-center {% if not a.leida %}list-group-item-warning{% endif %}">
+    <div><span class="badge text-bg-{% if a.tipo == 'MOROSIDAD' or a.tipo == 'BLOQUEO' %}danger{% else %}warning{% endif %}">{{ a.get_tipo_display }}</span>
+      {{ a.mensaje }} <small class="text-muted">· {{ a.creada|date:"d/m/Y H:i" }}</small></div>
+    {% if not a.leida %}<form method="post" action="{% url 'alerta_leer' a.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Leída</button></form>{% endif %}
+  </div>
+{% empty %}<div class="list-group-item text-muted">No hay alertas.</div>{% endfor %}
+</div>
+{% include "core/_paginacion.html" %}
+{% endblock %}

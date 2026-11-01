@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card border-danger shadow-sm"><div class="card-body">
+  <h4 class="text-danger">¿Eliminar este registro?</h4>
+  <p class="lead">{{ object }}</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn btn-danger">Sí, eliminar</button>
+    <a href="{% url url_base|add:'_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div></div>
+{% endblock %}

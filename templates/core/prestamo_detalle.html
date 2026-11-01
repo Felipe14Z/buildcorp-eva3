@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Préstamo #{{ object.pk }}{% endblock %}
+{% block content %}
+{# Comprobante del préstamo con las firmas digitales de entrega y devolución #}
+<h3>Préstamo #{{ object.pk }} {{ object|celda:"estado" }}</h3>
+<div class="card shadow-sm mb-3"><div class="card-body row">
+  <div class="col-md-6"><b>Herramienta:</b> <a href="{% url 'activo_detalle' object.activo.pk %}">{{ object.activo }}</a><br>
+    <b>Contratista:</b> {{ object.contratista }}<br><b>Obra de destino:</b> {{ object.obra }}<br>
+    <b>Entregado por:</b> {{ object.entregado_por.username }}</div>
+  <div class="col-md-6"><b>Entrega:</b> {{ object.fecha_entrega|date:"d/m/Y H:i" }}<br>
+    <b>Devolución comprometida:</b> {{ object.fecha_devolucion_estimada|date:"d/m/Y" }}<br>
+    <b>Devolución real:</b> {{ object.fecha_devolucion_real|date:"d/m/Y H:i"|default:"—" }}<br>
+    <b>Horas de uso:</b> {{ object.horas_uso }}<br><b>Días de atraso:</b> {{ object.dias_atraso }}<br>
+    <b>Costo total:</b> ${{ object.costo_total }}</div>
+  {% if object.observaciones %}<div class="col-12 mt-2"><b>Observaciones:</b> {{ object.observaciones|linebreaksbr }}</div>{% endif %}
+</div></div>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card"><div class="card-header">Firma de entrega · {{ object.nombre_firmante_entrega }}</div>
+    <div class="card-body text-center">{% if object.firma_entrega %}<img src="{{ object.firma_entrega }}" class="firma-img" alt="Firma de entrega">{% else %}—{% endif %}</div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-header">Firma de devolución · {{ object.nombre_firmante_devolucion|default:"pendiente" }}</div>
+    <div class="card-body text-center">{% if object.firma_devolucion %}<img src="{{ object.firma_devolucion }}" class="firma-img" alt="Firma de devolución">{% else %}<span class="text-muted">Aún no devuelto</span>{% endif %}</div></div></div>
+</div>
+<div class="mt-3">
+  {% if object.estado != 'DEVUELTO' %}<a class="btn btn-success" href="{% url 'prestamo_devolver' object.pk %}">Registrar devolución</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'prestamo_lista' %}">Volver</a>
+</div>
+{% endblock %}

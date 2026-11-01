@@ -1,0 +1,17 @@
+{% extends "admin/index.html" %}
+{% load core_extras %}
+{# PLANTILLA ADMIN: agrega tarjetas con indicadores (KPI) sobre la portada del panel #}
+
+{% block content %}
+{% resumen_inventario as r %}
+<div class="bc-kpis">
+  <div class="bc-kpi bc-verde"><span>{{ r.disponibles }}</span>Disponibles</div>
+  <div class="bc-kpi bc-azul"><span>{{ r.en_uso }}</span>En uso</div>
+  <div class="bc-kpi bc-naranja"><span>{{ r.mantenimiento }}</span>En mantenimiento</div>
+  <div class="bc-kpi bc-gris"><span>{{ r.baja }}</span>Dados de baja</div>
+  <div class="bc-kpi bc-rojo"><span>{{ r.morosos }}</span>Préstamos morosos</div>
+  <div class="bc-kpi bc-rojo"><span>{{ r.bloqueados }}</span>Contratistas bloqueados</div>
+  <div class="bc-kpi bc-naranja"><span>{{ r.alertas }}</span>Alertas sin leer</div>
+</div>
+{{ block.super }}
+{% endblock %}

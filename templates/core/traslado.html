@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Trasladar {{ activo.codigo }} · {{ activo.nombre }}</h3>
+<p class="text-muted">Bodega actual: {{ activo.obra_actual|default:"—" }}</p>
+<div class="card shadow-sm"><div class="card-body">
+  <form method="post">{% csrf_token %}
+    {% include "core/_campos_form.html" %}
+    <button class="btn btn-warning fw-bold">Trasladar</button>
+    <a href="{% url 'activo_detalle' activo.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div></div>
+{% endblock %}

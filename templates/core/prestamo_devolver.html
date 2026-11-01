@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Devolver herramienta{% endblock %}
+{% block content %}
+<h3>Devolución · Préstamo #{{ prestamo.pk }}</h3>
+<div class="alert alert-info">
+  <b>{{ prestamo.activo }}</b> prestado a <b>{{ prestamo.contratista }}</b>.
+  Comprometido para el {{ prestamo.fecha_devolucion_estimada|date:"d/m/Y" }}.
+  {% if prestamo.dias_atraso %}<span class="text-danger fw-bold">Atraso: {{ prestamo.dias_atraso }} día(s).</span>{% endif %}
+</div>
+<div class="card shadow-sm"><div class="card-body">
+  <form method="post" id="form-firma">{% csrf_token %}
+    {% include "core/_campos_form.html" %}
+    {% include "core/_firma.html" %}
+    <button class="btn btn-success fw-bold">Registrar devolución</button>
+    <a href="{% url 'prestamo_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'core/js/firma.js' %}"></script>{% endblock %}
