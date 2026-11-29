@@ -15,7 +15,7 @@ from .models import (
     Activo, Alerta, Categoria, Contratista, Mantenimiento, MovimientoActivo,
     Obra, PlanMantenimiento, Prestamo,
 )
-from .permissions import AdminEscrituraOperadorLectura, SoloOperadores, es_admin
+from .permissions import AdminEscrituraOperadorLectura, SoloOperadores, es_admin, es_responsable
 from .serializers import (
     ActivoSerializer, AlertaSerializer, CategoriaSerializer, CompletarMantenimientoSerializer,
     ContratistaSerializer, DevolucionSerializer, EntregaSerializer, MantenimientoSerializer,
@@ -201,3 +201,9 @@ def resumen(request):
         "mantenimientos_pendientes": Mantenimiento.objects.filter(estado=Mantenimiento.Estado.PROGRAMADO).count(),
         "alertas_sin_leer": Alerta.objects.filter(leida=False).count(),
     })
+
+@api_view(["GET"])
+def me(request):
+    """EVA4: devuelve el usuario autenticado y su rol (lo usará el frontend)."""
+    u = request.user
+    return Response({"username": u.username, "es_admin": es_admin(u), "es_responsable": es_responsable(u)})
