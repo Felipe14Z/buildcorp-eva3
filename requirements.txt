@@ -8,3 +8,4 @@ gunicorn>=22.0
 
 djangorestframework-simplejwt>=5.3
 django-cors-headers>=4.4
+django-storages[s3]>=1.14

@@ -2,7 +2,7 @@
 Configuración principal del proyecto BuildCorp.
 CRITERIO 1 (Rúbrica): conexión a PostgreSQL mediante variables de entorno.
 CRITERIO 4 (Rúbrica): sesiones, autenticación y seguridad.
-EVA 4: JWT, CORS y hashing de contraseñas.
+EVA 4: JWT, CORS, hashing de contraseñas, TLS hacia RDS y archivos en S3.
 """
 import os
 from datetime import timedelta  # EVA4: duración de los tokens JWT
@@ -102,6 +102,9 @@ else:
             "PASSWORD": os.environ.get("DB_PASSWORD", ""),
             "HOST": os.environ.get("DB_HOST", "localhost"),
             "PORT": os.environ.get("DB_PORT", "5432"),
+            # EVA4 (Actividad 5): "require" obliga a usar TLS hacia RDS.
+            # En tu PC queda en "prefer" (usa TLS si el servidor lo ofrece).
+            "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", "prefer")},
         }
     }
 
@@ -177,9 +180,23 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
+# ---------------------------------------------------------------- EVA4: archivos en Amazon S3
+# Solo se activa si existe AWS_STORAGE_BUCKET_NAME en el .env. Así tu PC sigue
+# guardando archivos en disco y el servidor EC2 los guarda en el bucket privado.
+# No hay claves en el código: en la EC2 se usa el rol de IAM asociado a la instancia.
+AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "")
+if AWS_STORAGE_BUCKET_NAME:
+    AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "us-east-1")
+    AWS_S3_SIGNATURE_VERSION = "s3v4"
+    AWS_QUERYSTRING_AUTH = True        # las URLs llevan firma temporal (URL prefirmada)
+    AWS_QUERYSTRING_EXPIRE = 300       # válidas por 5 minutos
+    AWS_S3_FILE_OVERWRITE = False
+    STORAGES["default"] = {"BACKEND": "storages.backends.s3.S3Storage"}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---------------------------------------------------------------- Reglas de negocio BuildCorp
 # Días de gracia después de la fecha comprometida antes de considerar "moroso" un préstamo
 DIAS_GRACIA_MOROSIDAD = int(os.environ.get("DIAS_GRACIA_MOROSIDAD", "0"))
+
 
