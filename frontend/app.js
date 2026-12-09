@@ -267,29 +267,44 @@ function vLogin() {
 async function vDashboard() {
   const [r, mor, mant, al] = await Promise.all([api("/api/resumen/"), api("/api/prestamos/?estado=MOROSO"),
     api("/api/mantenimientos/?estado=PROGRAMADO"), api("/api/alertas/?leida=false")]);
-  const act = todos("/api/activos/").then((a) => Object.fromEntries(a.map((x) => [x.id, x.codigo]))).catch(() => ({}));
-  const cod = await act;
-  const lista = (items, fn, vacio) => h("ul", { class: "list-group list-group-flush" }, items.length ? items.map(fn) : [h("li", { class: "list-group-item text-muted" }, vacio)]);
-  return h("div", {}, h("h3", { class: "mb-3" }, "Panel de control"),
-    h("div", { class: "row g-3 mb-4" }, Object.entries(r.activos_por_estado).map(([etq, n]) =>
-      h("div", { class: "col-6 col-md-3" }, h("div", { class: "card text-center shadow-sm border-0 kpi kpi-" + (KPI[etq] || "BAJA") },
-        h("div", { class: "card-body" }, h("div", { class: "display-6 fw-bold" }, n), etq))))),
+  const cod = await todos("/api/activos/").then((a) => Object.fromEntries(a.map((x) => [x.id, x.codigo]))).catch(() => ({}));
+  const ICONO = { DISPONIBLE: "✅", EN_USO: "🚧", MANTENIMIENTO: "🛠️", BAJA: "📦" };
+  const estados = Object.entries(r.activos_por_estado);
+  const total = estados.reduce((t, e) => t + e[1], 0);
+  const pct = (n) => (total ? Math.round((n * 100) / total) : 0);
+  const hoyTxt = new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const kpi = (etq, n) => { const k = KPI[etq] || "BAJA";
+    return h("div", { class: "col-6 col-lg-3" }, h("div", { class: "dash-kpi dk-" + k },
+      h("div", { class: "ico" }, ICONO[k]), h("div", {}, h("div", { class: "n" }, n), h("div", { class: "l" }, etq + " · " + pct(n) + "%")))); };
+  const seg = (etq, n) => { const d = h("div", { class: "dist-seg dk-" + (KPI[etq] || "BAJA"), title: etq + ": " + n }); d.style.width = pct(n) + "%"; return d; };
+  const mini = (icono, etq, n, clase) => h("div", { class: "mini-stat " + (clase || "") }, h("span", { class: "ico" }, icono), h("div", { class: "grow" }, etq), h("div", { class: "n" }, n));
+  const panel = (titulo, ...cuerpo) => h("div", { class: "dash-panel" }, h("div", { class: "dash-panel-h" }, titulo), ...cuerpo);
+  const vacio = (t) => h("div", { class: "dash-vacio" }, t);
+  return h("div", {},
+    h("div", { class: "dash-head d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4" },
+      h("div", {}, h("h2", { class: "mb-0" }, "Hola, " + S.me.username + " 👋"), h("div", { class: "text-muted" }, hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1))),
+      h("div", { class: "d-flex flex-wrap gap-2" },
+        h("a", { class: "btn btn-warning fw-bold", href: "#/entregar" }, "+ Entregar herramienta"),
+        h("a", { class: "btn btn-outline-dark", href: "#/activos" }, "Ver activos"),
+        h("a", { class: "btn btn-outline-dark", href: "#/prestamos" }, "Ver préstamos"))),
+    h("div", { class: "row g-3 mb-4" }, estados.map((e) => kpi(e[0], e[1]))),
     h("div", { class: "row g-3 mb-4" },
-      h("div", { class: "col-md-4" }, card(h("div", { class: "card-body" }, h("div", { class: "text-muted" }, "Préstamos vigentes"), h("div", { class: "h2" }, r.prestamos_vigentes),
-        h("a", { href: "#/entregar", class: "btn btn-warning btn-sm fw-bold" }, "+ Entregar herramienta")))),
-      h("div", { class: "col-md-4" }, h("div", { class: "card shadow-sm border-danger" }, h("div", { class: "card-body" }, h("div", { class: "text-muted" }, "Préstamos morosos"), h("div", { class: "h2 text-danger" }, r.prestamos_morosos)))),
-      h("div", { class: "col-md-4" }, h("div", { class: "card shadow-sm border-danger" }, h("div", { class: "card-body" }, h("div", { class: "text-muted" }, "Contratistas bloqueados"), h("div", { class: "h2 text-danger" }, r.contratistas_bloqueados))))),
+      h("div", { class: "col-lg-8" }, panel("Distribución del inventario",
+        h("div", { class: "p-3 dash-body" }, h("div", { class: "dist-bar mb-3" }, total ? estados.map((e) => seg(e[0], e[1])) : null),
+          h("div", { class: "d-flex flex-wrap gap-3 small" }, estados.map((e) => h("span", { class: "dist-leg dk-" + (KPI[e[0]] || "BAJA") }, h("i", { class: "dot" }), e[0] + " (" + e[1] + ")")),
+            h("span", { class: "ms-auto text-muted" }, "Total: " + total + " activos"))))),
+      h("div", { class: "col-lg-4" }, panel("Resumen de préstamos", h("div", { class: "p-2" },
+        mini("📋", "Préstamos vigentes", r.prestamos_vigentes), mini("⏰", "Préstamos morosos", r.prestamos_morosos, r.prestamos_morosos ? "alerta" : ""),
+        mini("🚫", "Contratistas bloqueados", r.contratistas_bloqueados, r.contratistas_bloqueados ? "alerta" : ""))))),
     h("div", { class: "row g-3" },
-      h("div", { class: "col-lg-6" }, h("div", { class: "card shadow-sm h-100" }, h("div", { class: "card-header fw-bold" }, "⏰ Morosidad en devoluciones"),
-        lista(mor.results, (p) => h("li", { class: "list-group-item d-flex justify-content-between" },
-          h("span", {}, h("b", {}, p.activo_codigo), " · " + p.contratista_nombre, h("br"), h("small", { class: "text-danger" }, p.dias_atraso + " día(s) de atraso")),
-          h("a", { class: "btn btn-sm btn-outline-primary align-self-center", href: "#/devolver/" + p.id }, "Recibir")), "Sin morosidad 🎉"))),
-      h("div", { class: "col-lg-6" }, h("div", { class: "card shadow-sm h-100" }, h("div", { class: "card-header fw-bold" }, "🔧 Mantenimientos pendientes"),
-        lista(mant.results, (m) => h("li", { class: "list-group-item d-flex justify-content-between" },
-          h("span", {}, h("b", {}, cod[m.activo] || "#" + m.activo), " · " + m.tipo.toLowerCase(), h("br"), h("small", { class: "text-muted" }, (m.descripcion || "").slice(0, 70))),
-          h("a", { class: "btn btn-sm btn-outline-success align-self-center", href: "#/completar/" + m.id }, "Completar")), "Nada pendiente."))),
-      h("div", { class: "col-12" }, card(h("div", { class: "card-header fw-bold" }, "🔔 Alertas recientes sin leer"),
-        lista(al.results, (a) => h("li", { class: "list-group-item" }, h("span", { class: "badge text-bg-warning me-1" }, a.tipo), a.mensaje), "Sin alertas nuevas.")))));
+      h("div", { class: "col-lg-6" }, panel("⏰ Morosidad en devoluciones", mor.results.length ? h("ul", { class: "dash-list" }, mor.results.map((p) =>
+        h("li", {}, h("span", { class: "code-pill" }, p.activo_codigo), h("div", { class: "grow" }, h("div", { class: "fw-semibold" }, p.contratista_nombre), h("small", { class: "text-danger" }, p.dias_atraso + " día(s) de atraso")),
+          h("a", { class: "btn btn-sm btn-dark", href: "#/devolver/" + p.id }, "Recibir")))) : vacio("Sin morosidad 🎉"))),
+      h("div", { class: "col-lg-6" }, panel("🔧 Mantenimientos pendientes", mant.results.length ? h("ul", { class: "dash-list" }, mant.results.map((m) =>
+        h("li", {}, h("span", { class: "code-pill" }, cod[m.activo] || "#" + m.activo), h("div", { class: "grow" }, h("div", { class: "fw-semibold text-capitalize" }, m.tipo.toLowerCase()), h("small", { class: "text-muted" }, (m.descripcion || "").slice(0, 70))),
+          h("a", { class: "btn btn-sm btn-success", href: "#/completar/" + m.id }, "Completar")))) : vacio("Nada pendiente."))),
+      h("div", { class: "col-12" }, panel("🔔 Alertas recientes sin leer", al.results.length ? h("ul", { class: "dash-list" }, al.results.map((a) =>
+        h("li", {}, h("span", { class: "badge text-bg-warning" }, a.tipo), h("div", { class: "grow" }, a.mensaje)))) : vacio("Sin alertas nuevas.")))));
 }
 
 const hoy = () => new Date().toISOString().slice(0, 10);
