@@ -146,50 +146,82 @@ function vistaLista(cfg) {
   }
   let t; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { est.search = q.value.trim(); est.page = 1; cargar(); }, 350); });
   if (f) f.addEventListener("change", () => { est.filtro = f.value; est.page = 1; cargar(); });
-  cont.append(h("div", { class: "d-flex justify-content-between align-items-center mb-3" }, h("h3", { class: "mb-0" }, cfg.titulo), cfg.boton || null),
-    cfg.encima || null, barraF, zona);
+  cont.append(...[h("div", { class: "d-flex justify-content-between align-items-center mb-3" }, h("h3", { class: "mb-0" }, cfg.titulo), cfg.boton || null),
+    cfg.encima, barraF, zona].filter(Boolean));
   cargar();
   return { nodo: cont, recargar: cargar };
 }
 
-/* CRUD simple (Obras, Categorías): lectura para todos, escritura solo administrador */
+/* CRUD (Obras, Categorías, Activos, Contratistas): lectura para todos, escritura solo administrador */
 function vistaCrud(cfg) {
   const admin = S.me.es_admin;
   let editando = null;
   const inputs = {};
   const form = h("form", { class: "card card-body shadow-sm mb-3 d-none", novalidate: true });
   const titulo = h("h5", {}, "");
+  const fila = h("div", { class: "row" });
   cfg.campos.forEach((c) => {
-    inputs[c.n] = c.t === "check" ? h("input", { type: "checkbox", class: "form-check-input" }) : h("input", { class: "form-control", maxlength: c.max || 200, required: !!c.req });
-    form.append(c.t === "check" ? h("div", { class: "form-check mb-3" }, inputs[c.n], h("label", { class: "form-check-label" }, c.l)) : campo(c.l, inputs[c.n]));
+    let inp;
+    if (c.t === "check") inp = h("input", { type: "checkbox", class: "form-check-input" });
+    else if (c.t === "sel") inp = h("select", { class: "form-select" });
+    else if (c.t === "area") inp = h("textarea", { class: "form-control", rows: "2", maxlength: c.max || 500 });
+    else if (c.t === "num") inp = h("input", { type: "number", min: "0", step: c.step || "1", class: "form-control" });
+    else if (c.t === "date") inp = h("input", { type: "date", class: "form-control" });
+    else inp = h("input", { class: "form-control", maxlength: c.max || 200 });
+    inputs[c.n] = inp;
+    const bloque = c.t === "check" ? h("div", { class: "form-check mb-3" }, inp, h("label", { class: "form-check-label" }, c.l)) : campo(c.l + (c.req ? " *" : ""), inp);
+    fila.append(h("div", { class: c.t === "area" ? "col-12" : "col-md-6" }, bloque));
   });
+  async function llenar(c) {
+    const sel = inputs[c.n], actual = sel.value;
+    let opts = c.opts || [];
+    if (c.cargar) { try { opts = await c.cargar(); } catch (_) {} }
+    sel.replaceChildren(h("option", { value: "" }, c.vacio || "— Selecciona —"), ...opts.map((o) => h("option", { value: o[0] }, o[1])));
+    sel.value = actual;
+  }
+  async function abrir(r) {
+    editando = r; titulo.textContent = r ? "Editar" : "Nuevo registro";
+    await Promise.all(cfg.campos.filter((c) => c.t === "sel").map(llenar));
+    cfg.campos.forEach((c) => {
+      const v = r ? r[c.n] : (typeof c.def === "function" ? c.def() : c.def);
+      if (c.t === "check") inputs[c.n].checked = r ? !!v : v !== false;
+      else inputs[c.n].value = v == null ? "" : v;
+    });
+    form.classList.remove("d-none"); form.scrollIntoView({ block: "start" }); inputs[cfg.campos[0].n].focus();
+  }
   const L = vistaLista({
-    titulo: cfg.titulo, path: cfg.path, extraQs: null,
+    titulo: cfg.titulo, path: cfg.path, filtro: cfg.filtro, buscar: cfg.buscar, contexto: cfg.contexto,
     boton: admin ? h("button", { class: "btn btn-warning fw-bold", onclick: () => abrir(null) }, "+ Nuevo") : null,
     encima: form,
-    cols: () => cfg.cols.concat(admin ? [["Acciones", (r) => h("div", { class: "btn-group btn-group-sm" },
+    cols: (ctx) => cfg.cols.concat(admin ? [["Acciones", (r) => h("div", { class: "btn-group btn-group-sm" },
       h("button", { class: "btn btn-outline-primary", onclick: () => abrir(r) }, "Editar"),
-      h("button", { class: "btn btn-outline-danger", onclick: () => borrar(r) }, "Eliminar"))]] : []),
+      h("button", { class: "btn btn-outline-danger", onclick: () => borrar(r) }, "Eliminar"),
+      cfg.extra ? cfg.extra(r, () => L.recargar()) : null)]] : []),
   });
-  function abrir(r) {
-    editando = r; titulo.textContent = r ? "Editar" : "Nuevo registro";
-    cfg.campos.forEach((c) => { if (c.t === "check") inputs[c.n].checked = r ? !!r[c.n] : true; else inputs[c.n].value = r ? r[c.n] || "" : ""; });
-    form.classList.remove("d-none"); inputs[cfg.campos[0].n].focus();
-  }
-  form.prepend(titulo);
-  form.append(h("div", { class: "d-flex gap-2" },
+  form.append(titulo, fila, h("div", { class: "d-flex gap-2" },
     h("button", { class: "btn btn-warning fw-bold", type: "submit" }, "Guardar"),
     h("button", { class: "btn btn-outline-secondary", type: "button", onclick: () => form.classList.add("d-none") }, "Cancelar")));
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const body = {}; cfg.campos.forEach((c) => { body[c.n] = c.t === "check" ? inputs[c.n].checked : inputs[c.n].value.trim(); });
+    const body = {};
+    for (const c of cfg.campos) {
+      const el = inputs[c.n]; let v;
+      if (c.t === "check") v = el.checked;
+      else if (c.t === "sel") v = el.value === "" ? null : (c.txt ? el.value : +el.value);
+      else if (c.t === "num") v = el.value === "" ? null : el.value;
+      else if (c.t === "date") v = el.value || null;
+      else v = el.value.trim();
+      if (c.req && (v === "" || v === null)) return aviso("Falta completar: " + c.l, "warning");
+      if (v === null && c.t === "num") continue;
+      body[c.n] = v;
+    }
     try {
       await api(editando ? cfg.path + editando.id + "/" : cfg.path, { method: editando ? "PUT" : "POST", body: Object.assign({}, editando || {}, body) });
-      form.classList.add("d-none"); aviso("Guardado correctamente."); L.recargar();
+      form.classList.add("d-none"); aviso(editando ? "Cambios guardados." : "Registro creado."); L.recargar();
     } catch (e) { aviso(textoError(e), "danger"); }
   });
   async function borrar(r) {
-    if (!confirm("¿Eliminar «" + (r.nombre || r.id) + "»?")) return;
+    if (!confirm("¿Eliminar «" + (r.nombre || r.razon_social || r.codigo || r.id) + "»?")) return;
     try { await api(cfg.path + r.id + "/", { method: "DELETE" }); aviso("Eliminado."); L.recargar(); }
     catch (e) { aviso(textoError(e), "danger"); }
   }
@@ -260,10 +292,20 @@ async function vDashboard() {
         lista(al.results, (a) => h("li", { class: "list-group-item" }, h("span", { class: "badge text-bg-warning me-1" }, a.tipo), a.mensaje), "Sin alertas nuevas.")))));
 }
 
-const vActivos = () => vistaLista({ titulo: "Activos", path: "/api/activos/",
+const hoy = () => new Date().toISOString().slice(0, 10);
+const vActivos = () => vistaCrud({ titulo: "Activos", path: "/api/activos/",
   filtro: { param: "estado", etq: "Todos los estados", opts: [["DISPONIBLE", "Disponible"], ["EN_USO", "En uso"], ["MANTENIMIENTO", "Mantenimiento"], ["BAJA", "Dado de baja"]] },
-  cols: () => [["Código", (a) => h("b", {}, a.codigo)], ["Nombre", (a) => a.nombre], ["Categoría", (a) => a.categoria_nombre], ["Marca / modelo", (a) => [a.marca, a.modelo].filter(Boolean).join(" ") || "—"],
-    ["Estado", (a) => badge(a.estado_display, a.estado)], ["Horas", (a) => a.horas_uso_total], ["Tarifa diaria", (a) => money(a.tarifa_diaria)]] }).nodo;
+  campos: [
+    { n: "codigo", l: "Código interno", req: true, max: 30 }, { n: "nombre", l: "Nombre", req: true, max: 120 },
+    { n: "categoria", l: "Categoría", t: "sel", req: true, cargar: () => todos("/api/categorias/").then((a) => a.map((x) => [x.id, x.nombre])) },
+    { n: "estado", l: "Estado", t: "sel", txt: true, req: true, def: "DISPONIBLE", opts: [["DISPONIBLE", "Disponible"], ["EN_USO", "En uso"], ["MANTENIMIENTO", "Mantenimiento"], ["BAJA", "Dado de baja"]] },
+    { n: "marca", l: "Marca", max: 60 }, { n: "modelo", l: "Modelo", max: 60 }, { n: "numero_serie", l: "N° de serie", max: 60 },
+    { n: "obra_actual", l: "Bodega / obra actual", t: "sel", vacio: "— Sin obra —", cargar: () => todos("/api/obras/").then((a) => a.map((x) => [x.id, x.nombre])) },
+    { n: "tarifa_diaria", l: "Tarifa diaria ($)", t: "num" }, { n: "valor_reposicion", l: "Valor de reposición ($)", t: "num" },
+    { n: "horas_uso_total", l: "Horas de uso acumuladas", t: "num", step: "0.1" }, { n: "fecha_adquisicion", l: "Fecha de adquisición", t: "date", def: hoy },
+    { n: "motivo_baja", l: "Motivo de baja (si está dado de baja)", max: 200 }, { n: "observaciones", l: "Observaciones", t: "area" }],
+  cols: [["Código", (a) => h("b", {}, a.codigo)], ["Nombre", (a) => a.nombre], ["Categoría", (a) => a.categoria_nombre], ["Marca / modelo", (a) => [a.marca, a.modelo].filter(Boolean).join(" ") || "—"],
+    ["Estado", (a) => badge(a.estado_display, a.estado)], ["Horas", (a) => a.horas_uso_total], ["Tarifa diaria", (a) => money(a.tarifa_diaria)]] });
 
 const vPrestamos = () => vistaLista({ titulo: "Préstamos", path: "/api/prestamos/",
   boton: h("a", { href: "#/entregar", class: "btn btn-warning fw-bold" }, "+ Entregar herramienta"),
@@ -279,14 +321,13 @@ const vMantenimientos = () => vistaLista({ titulo: "Mantenimientos", path: "/api
     ["Programada", (m) => fecha(m.fecha_programada)], ["Realizada", (m) => fecha(m.fecha_realizada)], ["Costo", (m) => money(m.costo)],
     ["", (m) => (m.estado === "PROGRAMADO" ? h("a", { class: "btn btn-sm btn-outline-success", href: "#/completar/" + m.id }, "Completar") : "")]] }).nodo;
 
-function vContratistas() {
-  const L = vistaLista({ titulo: "Contratistas", path: "/api/contratistas/",
-    cols: () => [["RUT", (c) => c.rut], ["Razón social", (c) => h("b", {}, c.razon_social)], ["Contacto", (c) => c.nombre_contacto || "—"], ["Correo", (c) => c.email || "—"],
-      ["Estado", (c) => (c.bloqueado ? h("span", { class: "badge text-bg-danger", title: c.motivo_bloqueo || "" }, "Bloqueado") : h("span", { class: "badge text-bg-success" }, "Activo"))],
-      ["", (c) => (c.bloqueado && S.me.es_admin ? h("button", { class: "btn btn-sm btn-outline-warning", onclick: async () => {
-        try { await api("/api/contratistas/" + c.id + "/desbloquear/", { method: "POST" }); aviso("Contratista desbloqueado."); L.recargar(); } catch (e) { aviso(textoError(e), "danger"); } } }, "Desbloquear") : "")]] });
-  return L.nodo;
-}
+const vContratistas = () => vistaCrud({ titulo: "Contratistas", path: "/api/contratistas/",
+  campos: [{ n: "rut", l: "RUT", req: true, max: 12 }, { n: "razon_social", l: "Razón social", req: true, max: 150 },
+    { n: "nombre_contacto", l: "Persona de contacto", max: 120 }, { n: "email", l: "Correo", max: 100 }, { n: "telefono", l: "Teléfono", max: 20 }],
+  cols: [["RUT", (c) => c.rut], ["Razón social", (c) => h("b", {}, c.razon_social)], ["Contacto", (c) => c.nombre_contacto || "—"], ["Correo", (c) => c.email || "—"],
+    ["Estado", (c) => (c.bloqueado ? h("span", { class: "badge text-bg-danger", title: c.motivo_bloqueo || "" }, "Bloqueado") : h("span", { class: "badge text-bg-success" }, "Activo"))]],
+  extra: (c, recargar) => (c.bloqueado ? h("button", { class: "btn btn-outline-warning", onclick: async () => {
+    try { await api("/api/contratistas/" + c.id + "/desbloquear/", { method: "POST" }); aviso("Contratista desbloqueado."); recargar(); } catch (e) { aviso(textoError(e), "danger"); } } }, "Desbloquear") : null) });
 const vObras = () => vistaCrud({ titulo: "Obras", path: "/api/obras/", campos: [{ n: "nombre", l: "Nombre de la obra", req: true, max: 120 }, { n: "direccion", l: "Dirección", max: 200 }, { n: "activa", l: "Obra activa", t: "check" }],
   cols: [["Nombre", (o) => h("b", {}, o.nombre)], ["Dirección", (o) => o.direccion || "—"], ["Estado", (o) => (o.activa ? badge("Activa", "DISPONIBLE") : badge("Inactiva", "BAJA"))]] });
 const vCategorias = () => vistaCrud({ titulo: "Categorías", path: "/api/categorias/", campos: [{ n: "nombre", l: "Nombre", req: true, max: 80 }, { n: "descripcion", l: "Descripción", max: 200 }],
