@@ -1,0 +1,13 @@
+/* Estilos propios de la interfaz web BuildCorp */
+body { background: #f3f5f8; }
+.bc-navbar { background: #1f2d3d; }
+.kpi { color: #fff; }
+.kpi-DISPONIBLE { background: #198754; } .kpi-EN_USO { background: #0d6efd; }
+.kpi-MANTENIMIENTO { background: #fd7e14; } .kpi-BAJA { background: #6c757d; }
+.firma-caja { border: 2px dashed #8a97a8; border-radius: 8px; background: #fff; max-width: 620px; touch-action: none; }
+#firma-canvas { width: 100%; height: 200px; display: block; cursor: crosshair; }
+.firma-img { max-width: 100%; max-height: 160px; }
+
+/* Extras del frontend separado */
+.table-responsive { background: #fff; border-radius: 6px; }
+.firma-img { max-width: 100%; max-height: 160px; }
